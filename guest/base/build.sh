@@ -21,7 +21,7 @@
 #                           kwcmd (guest/src/) and vtest-bridge
 #                           (gl/bridge/vtest-bridge.c, stream link only, the
 #                           guest GL forwarder that the SDK's `gl` option
-#                           starts) as one program), usr/sbin/kw-overlay,
+#                           starts) as one program), usr/bin/kw-overlay,
 #                           usr/lib/kw/ (rc, welcome, net, udhcpc, shutdown,
 #                           data-stop: the runtime a distro's init calls; shrc: the kw-*.sh profile files for
 #                           interactive shells that are not login shells;
@@ -109,7 +109,7 @@ echo hvc0 > "$stage/etc/securetty"
 # The kw layer. Its directories are the merged root's where the distro has
 # the same ones (the top lower layer wins), so they are all 755.
 layer="$stage/kw/layer"
-mkdir -p "$layer"/{data,etc/profile.d,usr/bin,usr/sbin,usr/lib/kw}
+mkdir -p "$layer"/{data,etc/profile.d,usr/bin,usr/lib/kw}
 # The guest tools as one program, usr/bin/kwbox (guest/src/kwbox.c: one
 # libc for all; `kwbox TOOL ARGS`), each tool's source an object with its
 # main renamed. vtest-bridge is the guest GL forwarder (.agents/gl.md):
@@ -157,7 +157,7 @@ if [ "${KW_VA:-1}" != 0 ]; then
 	install -m 755 "$build/va/kw_drv_video.so" "$dri/kw_drv_video.so"
 	ln -s kw_drv_video.so "$dri/virtio_gpu_drv_video.so"
 fi
-ln -s /kw/layer/usr/sbin/kw-overlay "$stage/usr/sbin/kw-overlay"
+ln -s /kw/layer/usr/bin/kw-overlay "$stage/usr/sbin/kw-overlay"
 ln -s /kw/layer/usr/lib/kw "$stage/usr/lib/kw"
 find "$stage" -type d -exec chmod go+rx {} +
 chmod 700 "$stage/root"
