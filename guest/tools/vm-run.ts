@@ -5,8 +5,9 @@
 // source) and run a shell script in it: for build steps that need the
 // image's own programs (distro/debian/build.sh: apt's source cache).
 //
-//   node vm-run.ts KERNEL IMAGE [--mem MiB] [--net] [--shm] [--append ARGS] [--data FILE]
-//                  [--timeout s] [--shell PROGRAM] [--get GUESTFILE=HOSTFILE]... [--trace FILE] SCRIPT
+//   node vm-run.ts KERNEL IMAGE [--mem MiB] [--net] [--shm] [--append ARGS] [--data FILE [--data-size GiB]]
+//                  [--disk FILE]... [--timeout s] [--shell PROGRAM] [--get GUESTFILE=HOSTFILE]...
+//                  [--trace FILE] SCRIPT
 //
 // SCRIPT runs as `sh -c SCRIPT` (or PROGRAM -c SCRIPT) as root through the
 // base's kwtty, with no network unless --net; its output is passed on, and a
@@ -15,7 +16,11 @@
 // "kw.gl=1 kw.wayland=1", which starts wland's relay at boot).
 // Then each --get copies a guest file out, binary-safe (exec's stdout as
 // bytes), checked against the size and SHA-256 the guest reports. The VM is
-// powered off at the end (the root's changes are in memory, unless --data).
+// powered off at the end (the root's changes are in memory, unless --data:
+// the data disk, made from the bundle's template when FILE is missing and
+// grown to --data-size, where the root's changes go; distro/omarchy/build.sh
+// installs more than memory holds). --disk attaches a raw disk after those
+// (/dev/wdb, or wdc with --data, ...), for results too large for --get.
 // --trace FILE writes the image reads of the boot and SCRIPT to FILE, one
 // "OFFSET LENGTH" line each (bytes, in the order the guest made them);
 // SCRIPT then starts once the console shows the shell's prompt (output
@@ -24,13 +29,14 @@
 // A failed run prints the end of the console, and on a guest booted with
 // systemd also `systemctl --failed`, its jobs and the boot's journal.
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { bundledBoot, createKernel, directBackend, FileDisk, NetStack, type BlockDevice } from "../../js/node.ts";
+import { existsSync, readFileSync, truncateSync, writeFileSync } from "node:fs";
+import { bundledBoot, createImageFromKwsparse, createKernel, directBackend, FileDisk, NetStack, type BlockDevice } from "../../js/node.ts";
 
 const args = process.argv.slice(2);
 const pos: string[] = [];
 const gets: Array<[string, string]> = [];
-let mem = 512, net = false, shm = false, append = "", data: string | undefined, timeout = 600, shell = "sh", trace: string | undefined;
+const disks: string[] = [];
+let mem = 512, net = false, shm = false, append = "", data: string | undefined, dataSize = 0, timeout = 600, shell = "sh", trace: string | undefined;
 while (args.length) {
 	const a = args.shift()!;
 	if (a === "--mem") mem = Number(args.shift());
@@ -38,6 +44,8 @@ while (args.length) {
 	else if (a === "--shm") shm = true;
 	else if (a === "--append") append = args.shift()!;
 	else if (a === "--data") data = args.shift();
+	else if (a === "--data-size") dataSize = Number(args.shift());
+	else if (a === "--disk") disks.push(args.shift()!);
 	else if (a === "--timeout") timeout = Number(args.shift());
 	else if (a === "--shell") shell = args.shift()!;
 	else if (a === "--trace") trace = args.shift();
@@ -48,12 +56,19 @@ while (args.length) {
 	} else pos.push(a);
 }
 if (pos.length !== 3) {
-	console.error("usage: vm-run.ts KERNEL IMAGE [--mem MiB] [--net] [--shm] [--append ARGS] [--data FILE] [--timeout s] [--shell PROGRAM] [--get GUESTFILE=HOSTFILE]... [--trace FILE] SCRIPT");
+	console.error("usage: vm-run.ts KERNEL IMAGE [--mem MiB] [--net] [--shm] [--append ARGS] [--data FILE [--data-size GiB]] [--disk FILE]... [--timeout s] [--shell PROGRAM] [--get GUESTFILE=HOSTFILE]... [--trace FILE] SCRIPT");
 	process.exit(2);
 }
 const [kernel, image, script] = pos as [string, string, string];
 
 const module = await WebAssembly.compile(readFileSync(kernel));
+if (data && !existsSync(data)) {
+	const template = bundledBoot(module).datadisk;
+	if (!template) throw new Error(`--data ${data}: no such file, and ${kernel} carries no data disk template`);
+	const made = await createImageFromKwsparse(data, template);
+	// The base's /init grows the file system to the device (kwbox growfs).
+	if (dataSize * 2 ** 30 > made.size) truncateSync(data, dataSize * 2 ** 30);
+}
 let reads: string[] | null = null, distro: string | BlockDevice = image;
 if (trace) {
 	const file = new FileDisk(image, { readOnly: true });
@@ -88,7 +103,7 @@ const vm = await createKernel({
 	// A traced boot is a boot as the page and the CLI make it: with a console size, the
 	// login shell also reads the kernel console's terminfo entry (linux).
 	...(trace ? { consoleSize: { cols: 120, rows: 30 } } : {}),
-	disks: data ? [{ kind: "file", path: data }] : [],
+	disks: [...(data ? [data] : []), ...disks].map((path) => ({ kind: "file" as const, path })),
 	net: net ? new NetStack({ backend: directBackend(), hostLoopback: false, log: () => {} }) : undefined,
 });
 const ms = timeout * 1000;

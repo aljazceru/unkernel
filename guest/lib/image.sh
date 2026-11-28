@@ -122,8 +122,13 @@ distro_images() {
 				{ "$bin/fsck.erofs" "$distro_out/$name.erofs.tmp"; exit 1; }
 			# What it reads back is what went in (fsck alone checks
 			# only the structure).
+			# One left by a failed build may hold read-only directories.
+			[ ! -d "$distro_out/$name.erofs.x" ] || chmod -R u+rwX "$distro_out/$name.erofs.x"
 			rm -rf "$distro_out/$name.erofs.x"
 			"$bin/fsck.erofs" --extract="$distro_out/$name.erofs.x" --no-preserve "$distro_out/$name.erofs.tmp" >/dev/null
+			# Readable whatever its mode in the image (a setuid file without
+			# a read bit for others, such as Arch's dbus-daemon-launch-helper).
+			chmod -R u+rwX "$distro_out/$name.erofs.x"
 			diff -r --no-dereference "$stage" "$distro_out/$name.erofs.x" >&2 ||
 				{ echo "distro: $name.erofs does not read back as $stage" >&2; exit 1; }
 			rm -rf "$distro_out/$name.erofs.x"
