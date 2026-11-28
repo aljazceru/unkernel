@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# The console's login shell on hvc0 (kwtty login: the user "user", or
+# kw.user= on the kernel command line), in place of serial-getty@hvc0,
+# which is masked: nobody types a password here.
+
+[Unit]
+Description=unkernel: the console's shell
+After=kw-rc.service systemd-user-sessions.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=idle
+ExecStartPre=-/usr/lib/kw/welcome
+ExecStart=/usr/bin/kwbox tty login
+StandardInput=tty-force
+StandardOutput=inherit
+StandardError=inherit
+TTYPath=/dev/hvc0
+TTYReset=no
+TTYVHangup=no
+Restart=always
+RestartSec=1
+KillMode=mixed

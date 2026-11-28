@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# pacman, ahead of /usr/bin's on PATH: before the first operation that
+# checks signatures (a sync or an upgrade, as root) it makes pacman's
+# keyring, which the image leaves out so that every machine has its own
+# master key: pacman-key --init, then --populate with the keyrings of Arch
+# Linux ARM and Omarchy (about two minutes here). Everything else goes
+# straight to pacman.
+
+if [ "$(id -u)" = 0 ] && [ ! -s /etc/pacman.d/gnupg/trustdb.gpg ]; then
+	case " $* " in
+	*" -S"* | *" -U"* | *" --sync"* | *" --upgrade"*)
+		echo "pacman: making this machine's keyring first (pacman-key --init, --populate; about two minutes)..." >&2
+		if ! { /usr/bin/pacman-key --init && /usr/bin/pacman-key --populate; } > /var/log/kw-pacman-key.log 2>&1; then
+			echo "pacman: the keyring could not be made (/var/log/kw-pacman-key.log)" >&2
+			exit 1
+		fi
+		;;
+	esac
+fi
+exec /usr/bin/pacman "$@"

@@ -165,7 +165,7 @@ with one floor: an image from before kwbox does not boot on a base with it
   skipping busybox init's two 1 s pauses.
 - `/usr/lib/kw/shim` and `/usr/lib/kw/bin/{fx,claude,opencode,node,npm,npx,bun,bunx}`
   (Shims, below).
-- `/usr/sbin/kw-overlay` (data-disk.md), `/etc/profile.d/kw-path.sh`
+- `/usr/bin/kw-overlay` (data-disk.md; not `/usr/sbin`, which Arch links to `bin`: a directory in the layer would hide the link), `/etc/profile.d/kw-path.sh`
   (`/run/kw/bin`, then `~/.local/bin` first on PATH, the sbin directories
   where the distro leaves them out for users (Debian), `/usr/lib/kw/bin`
   last, below), `/etc/profile.d/kw-gl.sh` (with `kw.gl=1` on the command
@@ -413,6 +413,66 @@ layer: boot to a prompt 0.25 s (Alpine) and 0.32 s (Debian) from
   The user's `~/.bashrc` (from `/etc/skel`, whose two prompt lines the
   build makes no-ops) leaves the prompt to kw-prompt.sh; the build adds
   the group input (gid 101), which udev's package would.
+- **Omarchy** (`distro/omarchy/`): Omarchy (omarchy.org) for aarch64,
+  which is Arch Linux ARM with Omarchy's package repository. There is no
+  upstream root tarball: `packages.lock` pins every package file by
+  SHA-256 (`build.sh lock` writes it from the repositories of `pins.sh` as
+  they are that day, `tools/lock.py`; rolling, so a mirror drops a pinned
+  file in time and `vendor/downloads` is what keeps a build repeatable).
+  The build unpacks the lock's `boot` packages (pacman's closure) into a
+  first tree, boots it on the base bundle with a data disk for the upper
+  layer (`guest/tools/vm-run.ts --data FILE --data-size 8 --disk OUT`),
+  and `tools/install.sh` there has the image's pacman install the whole
+  lock (scriptlets and hooks), sets directory owners and modes from the
+  packages' mtree records, makes the user with `useradd` and runs
+  `omarchy-provision-user --first-install` as it (the default theme); the
+  upper layer leaves as a tar on the raw disk `--disk`, which
+  `tools/apply-upper.py` applies to the first tree and which is mktree.py's
+  record of owners and modes. So this image needs the bundle and node, and
+  its build takes about 17 min (508 packages, a 970 MiB erofs image;
+  2026-11-28). `KW_OMARCHY_REUSE=1` keeps the install's tar and reuses it
+  (development of what comes after it). Init is systemd itself (no
+  kw-init; systemd 262 reaches `running` with no failed unit in about 10
+  s, udev and logind included): `kw-rc.service` (the layer's rc, before
+  sysinit), `kw-net.service` (its DHCP), `kw-console.service` (`kwtty
+  login` on hvc0; `serial-getty@hvc0` is masked), `kw-tty.service` (`kwtty
+  serve`), a `system-shutdown` hook that leaves `/data` read-only, and
+  `poweroff`, `halt` and `reboot` in `/usr/local/sbin` (`sudo -n
+  systemctl`). Plymouth's units are masked and the journal is volatile.
+  `kw-session.service` (graphical.target, only with `/dev/dri/card0`: the
+  SDK's `gpu`) is the desktop: a logind session for `user` on seat0
+  through PAM (`/etc/pam.d/kw-session`), then Omarchy's own session
+  command (`uwsm start ... Hyprland`), which brings up Hyprland on KMS and
+  Omarchy's Quickshell shell. The build adds to the user's (and
+  `/etc/skel`'s) configuration: `~/.config/hypr/kw-unkernel.lua` (a
+  software cursor: the host shows the scanout without virtio-gpu's cursor
+  plane; `GDK_SCALE=1`; the theme's colour until the wallpaper is drawn),
+  Omarchy's own virtual machine toggles (no animations, opaque windows),
+  no idle screensaver or lock, and the bar's Agents widget on Claude Code
+  alone (every provider's collector at once keeps an emulated CPU busy for
+  minutes). `kw-hypr-reload.service` (a user unit) runs `hyprctl reload`
+  when Hyprland's 1.5 s limit cut its Lua configuration short. On the
+  page with guest GL (`GL_DISTROS`; Mesa's virgl on WebGL2), headless
+  Chromium on SwiftShader, 4 CPUs, 3 GiB: Hyprland at 47 s, the bar at 87
+  s, a terminal (Super+Return) at 99 s, the wallpaper by 221 s
+  (`node web/test/omarchy.mjs --dev`, 2026-11-28). Without 3D (Node:
+  `--cpus 4 --worker --mem 3072 --gpu --display=1280x800@96`) Mesa is
+  llvmpipe and the bar took about 3 min; with one CPU much longer.
+  Hyprland's automatic scale is 2 unless the display gives a density
+  (`@DPI`). The image has Omarchy's default package set without the large
+  applications and what needs hardware (`OMARCHY_PACKAGES` in `pins.sh`
+  says which, and why not less: the shell calls these programs unchecked;
+  no ImageMagick, no wallpaper). pacman is configured as
+  `omarchy-apply-pacman` does it (Omarchy's repository and its mirror of
+  Arch Linux ARM, the lock's channel) plus `DisableSandbox` (no Landlock in
+  the kernel: pacman otherwise fetches nothing); `/usr/local/bin/pacman`
+  makes the machine's keyring before the first sync or upgrade
+  (`pacman-key --init` 17 s, `--populate` 94 s). Not in
+  `test/distro.test.ts` (its cases are apk's and apt's). Other forks did
+  Omarchy first, differently: albertjunkim/unkernel (Arch, a bash PID 1
+  with stand-ins for uwsm and systemd-cat, `omarchy-desktop` started by
+  hand), ArnoChenFx/unkernel and UekoMundo/unkernel (a Debian root); the
+  cursor, Agents and reload fixes above come from their notes.
 - **Foreign binaries (Debian)**: x86_64 and i386 run through box64;
   kw-init registers both ELF types with the interpreter
   `/usr/local/libexec/kw-binfmt`, which installs box64 and the

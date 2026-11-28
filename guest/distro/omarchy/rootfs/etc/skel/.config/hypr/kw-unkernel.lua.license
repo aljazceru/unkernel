@@ -1,0 +1,4 @@
+SPDX-License-Identifier: GPL-2.0-or-later
+Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+Hyprland's settings for unkernel's display in the Omarchy image
+(build.sh adds the require to hyprland.lua and gives the user's home a copy).

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# The kw layer's rc (/usr/lib/kw/rc, from the base) under systemd, early:
+# the hostname, binfmt_misc's WASI format, device groups until udev's rules
+# run, and wland's relay on the page.
+
+[Unit]
+Description=unkernel: early setup (the kw layer's rc)
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/kw/rc
+KillMode=none

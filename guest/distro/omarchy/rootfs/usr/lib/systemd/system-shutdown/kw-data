@@ -1,0 +1,12 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# Run by systemd-shutdown just before reboot(2), every process gone: leave
+# the data disk clean under the overlay root (what the kw layer's
+# /usr/lib/kw/data-stop does for the other distros' inits).
+
+sync
+mountpoint -q /data || exit 0
+mount -o remount,ro / 2>/dev/null
+mount -o remount,ro /data 2>/dev/null && echo "kw-shutdown: /data is clean"
+exit 0

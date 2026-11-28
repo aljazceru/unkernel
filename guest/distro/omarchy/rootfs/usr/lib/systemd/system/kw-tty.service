@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# kwtty serve: the host's terminal sessions and programs (vm.exec(),
+# vm.spawn(), mounts) over vsock, once DHCP is done so that what the host
+# starts finds the network.
+
+[Unit]
+Description=unkernel: host sessions (kwtty serve)
+After=kw-rc.service kw-net.service
+Wants=kw-net.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+ExecStart=/usr/bin/kwbox tty serve
+Restart=always
+RestartSec=1
+# The sessions' programs are the host's, not this unit's to count or limit.
+TasksMax=infinity

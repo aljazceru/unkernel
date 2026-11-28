@@ -13,12 +13,24 @@ password: "sudo -i" gives a root shell.
 Things to try
 -------------
 
+@if alpine debian
   @PKG@ htop
                     Install packages from @MIRROR@ mirrors. Typed
                     in a shell it runs through sudo for you.
   htop              Or just type the command: if it is missing, the
                     package that provides it is installed for you
                     (@AUTO@=0 turns that off).
+@end
+@if omarchy
+  sudo @PKG@ htop
+                    Install packages from @MIRROR@
+                    mirrors. The first one makes this machine's
+                    keyring before it starts (about two minutes).
+  omarchy           Omarchy's commands. Its desktop (Hyprland and its
+                    shell) starts by itself on the display where the
+                    host gives this machine a GPU: the web page's
+                    Display window, the CLI's --gpu --display.
+@end
   claude, opencode, fx, node, bun, uv
                     Installed into ~/.local/bin the first time you run
                     one (claude and opencode are 250-360 MB, so they

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# PAM for kw-session.service: a logind session for the image's user with
+# nobody authenticating (the display is the user's, as the console is).
+
+auth      required  pam_permit.so
+account   required  pam_permit.so
+password  required  pam_deny.so
+session   required  pam_loginuid.so
+session   include   system-login

@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# poweroff for the image's user without a password or a login session (the
+# console and the host's sessions are not logind's): through sudo -n.
+
+if [ "$(id -u)" != 0 ]; then
+	exec sudo -n /usr/bin/systemctl poweroff "$@"
+fi
+exec /usr/bin/systemctl poweroff "$@"

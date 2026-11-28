@@ -388,8 +388,8 @@ export interface Config {
 	fontSize: number;
 }
 
-/** The distros whose Mesa has the virgl driver (Alpine's has none). */
-export const GL_DISTROS: readonly string[] = ["debian"];
+/** The distros whose Mesa has the virgl driver (Alpine's has none); Omarchy's desktop (Hyprland) draws with it on the display. */
+export const GL_DISTROS: readonly string[] = ["debian", "omarchy"];
 
 /** The GL option's default: on where the display is (?display=0: off). */
 export function glDefault(display: boolean): boolean {

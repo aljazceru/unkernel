@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# Loads Hyprland's configuration again when its 1.5 s limit cut it short
+# (/usr/local/libexec/kw-hypr-reload).
+
+[Unit]
+Description=unkernel: reload Hyprland's configuration when it timed out
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/kw-hypr-reload

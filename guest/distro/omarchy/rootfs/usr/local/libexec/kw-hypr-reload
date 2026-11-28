@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# Hyprland gives its Lua configuration 1.5 s to load and drops what is left
+# when that passes, which an emulated CPU can take: for the session's first
+# minutes, load it again whenever Hyprland reports that it timed out
+# (kw-hypr-reload.service, a user unit of the graphical session).
+
+for _ in $(seq 30); do
+	sleep 8
+	if hyprctl configerrors 2>/dev/null | grep -qi 'timed out'; then
+		hyprctl reload >/dev/null 2>&1 || true
+	fi
+done

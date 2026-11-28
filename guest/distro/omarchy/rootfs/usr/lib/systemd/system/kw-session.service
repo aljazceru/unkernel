@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# Omarchy's desktop for the image's user on seat0, started as its session
+# file starts it (uwsm, then Hyprland and Omarchy's shell), without a
+# greeter: only where the host gave the guest a GPU (virtio-gpu: the SDK's
+# gpu option, with gl in a browser for 3D; without 3D Mesa renders on the
+# CPU and Omarchy turns its animations off).
+
+[Unit]
+Description=unkernel: Omarchy's desktop session
+After=systemd-user-sessions.service systemd-logind.service dbus.service kw-rc.service
+ConditionPathExists=/dev/dri/card0
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+User=user
+PAMName=kw-session
+Environment=XDG_SESSION_TYPE=wayland XDG_SEAT=seat0 XDG_SESSION_CLASS=user
+WorkingDirectory=~
+ExecStart=/usr/bin/uwsm start -g -1 -e -D Hyprland hyprland.desktop
+Restart=on-failure
+RestartSec=5

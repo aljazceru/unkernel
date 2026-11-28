@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
+# PID 1 of the Omarchy build's first image (build.sh installs it as
+# /usr/local/sbin/kw-init there; the final image has none of it): the kw
+# layer's rc, then kwtty serve for the host's install script
+# (guest/tools/vm-run.ts), until a line on the console asks for poweroff.
+
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin
+/usr/lib/kw/rc
+/usr/bin/kwbox tty serve </dev/null &
+while read -r line; do
+	[ "$line" != poweroff ] || break
+done < /dev/hvc0
+kill -TERM -1
+sleep 0.2
+kill -KILL -1
+/usr/lib/kw/shutdown
+exec /run/kw-lower/bin/busybox poweroff -f
